@@ -63,7 +63,10 @@ DEFAULTS = {
     "summarizer": "auto",                # "auto", "claude", "codex" or "none"
     "claude_model": "sonnet",            # model that writes the summary
     "codex_model": "",                   # empty = your Codex default
-    "idle_minutes": 15,                  # a gap longer than this between messages is a break
+    "idle_minutes": 15,                  # a gap longer than this between messages is a break...
+    "fill_solo_gaps": True,              # ...unless no other project was active in that gap: then the session
+                                         # counts as active until its last message (you worked alone, e.g. setup)
+    "max_fill_minutes": 240,             # a solo gap longer than this is still a break (0 = no limit)
     "min_minutes": 1,                    # drop lines with less time than this
     "min_task_minutes": 15,              # shorter tasks of one project are joined into one "Small tasks: a; b; c" line (0 = off)
     "round_to_hours": 0.25,              # round each project UP to this step; 0 = exact measured hours
@@ -529,7 +532,9 @@ def compute_minutes(events, cfg, key="project"):
     by_session = defaultdict(list)
     for ev in events:
         by_session[ev["session"]].append(ev)
-    slots = defaultdict(set)  # minute -> projects
+    slots = defaultdict(set)  # minute -> keys (projects or turns)
+    busy = defaultdict(set)  # minute -> projects, to see parallel work whatever the key
+    gaps = []  # (from, to, key, project): long pauses inside one session
     for evs in by_session.values():
         evs.sort(key=lambda e: e["ts"])
         for i, ev in enumerate(evs):
@@ -539,7 +544,27 @@ def compute_minutes(events, cfg, key="project"):
             m = start.replace(second=0, microsecond=0)
             while m < end:
                 slots[m].add(ev.get(key))
+                busy[m].add(ev["project"])
                 m += dt.timedelta(minutes=1)
+            if nxt and nxt - start > idle:
+                gaps.append((start + tail, nxt, ev.get(key), ev["project"]))
+    # A long gap inside one session counts as work when nothing else was going on: the session stays
+    # active until its last message. If another project was active during the gap, it stays a break.
+    if cfg.get("fill_solo_gaps", True):
+        limit = float(cfg.get("max_fill_minutes") or 0)
+        for start, end, k, proj in gaps:
+            if limit and (end - start).total_seconds() / 60 > limit:
+                continue
+            m = start.replace(second=0, microsecond=0)
+            span = []
+            while m < end:
+                span.append(m)
+                m += dt.timedelta(minutes=1)
+            if any(busy[x] - {proj} for x in span if x in busy):
+                continue
+            for x in span:
+                if not slots[x]:  # same project busy in another session: that minute is counted already
+                    slots[x].add(k)
     minutes = defaultdict(float)
     for projs in slots.values():
         for p in projs:

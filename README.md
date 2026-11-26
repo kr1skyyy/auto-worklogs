@@ -121,7 +121,9 @@ The API is only for the web page and other programs. AI agents use the CLI only 
 | `weekend` | `"ignore"` | or `"monday"`: add weekend work to Monday |
 | `target_hours` | `8` | normal workday, used by the web page |
 | `round_to_hours` | `0.25` | round each project up to this step; 0 = exact hours |
-| `idle_minutes` | `15` | a longer gap between messages is a break |
+| `idle_minutes` | `15` | a longer gap between messages is a break, unless it is a solo gap (below) |
+| `fill_solo_gaps` | `true` | a long gap in a session counts as work when no other project was active in it: the session is active until its last message |
+| `max_fill_minutes` | `240` | a solo gap longer than this is still a break (0 = no limit) |
 | `min_minutes` | `1` | hide lines with less time |\n| `min_task_minutes` | `15` | shorter tasks of one project are joined into one "Small tasks: a; b; c" line (0 = off) |
 | `summarizer` | `"auto"` | `claude`, `codex` or `none` |
 | `claude_model` | `"haiku"` | model for the summary |
