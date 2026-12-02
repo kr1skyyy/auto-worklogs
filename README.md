@@ -103,7 +103,7 @@ The API is only for the web page and other programs. AI agents use the CLI only 
 ## Rules it follows
 
 - **Your edits win.** A day you changed by hand (in a file or in the web page) is never overwritten. Only "Rebuild" / `day DATE` replace it.
-- Lines added with `add` stay when a day is rebuilt.
+- Lines added with `add` stay when a day is rebuilt. A day that already has `add` lines is not built automatically (no double counting); `day DATE` / `--force` still rebuilds it.
 - Work after 19:00 is added at the next startup. A deleted day does not come back by itself.
 - First run fills the last 7 days. Later runs catch up from the last run (max 31 days, because Claude Code deletes sessions after 30 days by default).
 - A lock file makes sure only one background run works at a time.

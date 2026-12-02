@@ -856,6 +856,10 @@ def process(since_date, cfg, force=False, use_ai=True, dry_run=False, only=None)
         if not force and user_edited(day, cfg, state):
             log(f"skip {day}: file was edited by hand (use --force to rebuild)")
             continue
+        if not force and known.get("manual") and out_path(day, cfg).exists():
+            # Lines added with "add" already describe the day: an AI build on top would count the work twice.
+            log(f"skip {day}: has manual lines (use --force to rebuild)")
+            continue
         text = build_day(day, evs, cfg, use_ai)
         if text is None:
             continue

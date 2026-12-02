@@ -1,6 +1,6 @@
 {
   "name": "auto-worklog",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Writes a daily work log (hours + one line per task) from your Claude Code, Codex and Cursor (not tested) sessions. Runs hidden at startup, Monday to Friday, after 19:00.",
   "author": {
     "name": "auto-worklog contributors"
